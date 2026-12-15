@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>METRO CITY 1000 — Open-World Action Sandbox</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Top-Left Navigation & Radio HUD -->
+  <div id="hudTopLeft" class="hud-panel">
+    <div class="hud-row">
+      <span id="compassDir" class="badge badge-accent">N</span>
+      <span id="coordsText" class="mono">X: 500 | Y: 500</span>
+    </div>
+    <div id="districtText" class="district-label">DOWNTOWN FINANCIAL</div>
+    <div id="radioText" class="radio-label">RADIO: SYNTHWAVE FM [Q]</div>
+    <canvas id="minimapCanvas" width="170" height="170"></canvas>
+  </div>
+
+  <!-- Top-Right Player Stats & Weapon HUD -->
+  <div id="hudTopRight" class="hud-panel">
+    <div id="wantedStars" class="wanted-stars" aria-label="Wanted Level">
+      <span>★</span><span>★</span><span>★</span><span>★</span><span>★</span>
+    </div>
+    <div id="cashText" class="cash-display">$2,500</div>
+
+    <div class="stat-bar-group">
+      <div class="stat-label"><span>HP</span><span id="hpValue">100</span></div>
+      <div class="bar-track"><div id="hpBar" class="bar-fill hp-fill" style="width: 100%"></div></div>
+    </div>
+
+    <div class="stat-bar-group">
+      <div class="stat-label"><span>AR</span><span id="arValue">50</span></div>
+      <div class="bar-track"><div id="arBar" class="bar-fill ar-fill" style="width: 50%"></div></div>
+    </div>
+
+    <div class="weapon-box">
+      <div id="weaponName" class="weapon-name">9MM TACTICAL PISTOL</div>
+      <div class="weapon-sub">
+        <span id="weaponAmmo" class="mono">15 / 120</span>
+        <span id="grenadeCount" class="mono">GRENADES: 3</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top-Center Mission & Progress Banner -->
+  <div id="hudTopCenter" class="hud-panel mission-banner">
+    <div id="missionTitle" class="mission-title">FREE ROAM — METRO CITY (1000×1000)</div>
+    <div id="missionObjective" class="mission-obj">Press [TAB] to accept a Contract Mission, or explore 6 districts.</div>
+    <div class="progress-counters">
+      <span id="collectiblesText">Collectibles: 0 / 50</span>
+      <span>|</span>
+      <span id="stuntJumpsText">Stunt Jumps: 0</span>
+      <span>|</span>
+      <span id="timeOfDayText">12:00 PM</span>
+    </div>
+  </div>
+
+  <!-- Bottom-Right Vehicle Telemetry HUD -->
+  <div id="hudVehicle" class="hud-panel vehicle-hud hidden">
+    <div id="vehicleName" class="vehicle-name">INFERNUS V12</div>
+    <div class="vehicle-stats">
+      <span id="vehicleSpeed" class="speed-readout">0 MPH</span>
+      <span id="vehicleHealth" class="veh-hp">100%</span>
+    </div>
+    <div id="vehicleHints" class="vehicle-hints">[E] Exit | [SPACE] Drift | [H] Horn/Siren | [J] Side Job</div>
+  </div>
+
+  <!-- Center Dynamic Interaction / Toast Prompt -->
+  <div id="interactPrompt" class="interact-prompt hidden">Press [E] to Interact</div>
+  <div id="toastBanner" class="toast-banner hidden"></div>
+
+  <!-- Bottom Controls Bar -->
+  <div id="hudBottomBar" class="controls-bar">
+    <span><b>WASD</b> Move/Drive</span>
+    <span><b>Mouse</b> Aim &amp; Fire</span>
+    <span><b>E</b> Enter/Exit Car</span>
+    <span><b>1-9 / Scroll</b> Weapons</span>
+    <span><b>G</b> Grenade</span>
+    <span><b>R</b> Reload</span>
+    <span><b>M</b> 1000×1000 Map</span>
+    <span><b>TAB</b> Mission</span>
+    <span><b>F1</b> Guide</span>
+  </div>
+
+  <!-- Full-Screen 1000x1000 Tactical Satellite Map Modal -->
+  <div id="mapModal" class="modal-overlay hidden">
+    <div class="modal-card map-card">
+      <div class="modal-header">
+        <h2>METRO CITY TACTICAL SATELLITE MAP (1000 × 1000 TILES / 1,000,000 SECTORS)</h2>
+        <div class="map-controls">
+          <button id="mapZoomInBtn" class="btn">Zoom +</button>
+          <button id="mapZoomOutBtn" class="btn">Zoom -</button>
+          <button id="mapClearPinBtn" class="btn">Clear Waypoint</button>
+          <button id="closeMapBtn" class="btn btn-danger">CLOSE [M]</button>
+        </div>
+      </div>
+      <div class="map-body">
+        <canvas id="satelliteMapCanvas" width="760" height="540"></canvas>
+        <div class="map-sidebar">
+          <h3>DISTRICTS &amp; LEGEND</h3>
+          <ul class="legend-list">
+            <li><span class="dot dot-player"></span> You (Player GPS)</li>
+            <li><span class="dot dot-mission"></span> Active Mission / Waypoint</li>
+            <li><span class="dot dot-shop"></span> Ammu-Store / Pay 'n' Spray</li>
+            <li><span class="dot dot-collectible"></span> Radar Ping (Nearby Core)</li>
+          </ul>
+          <p class="map-tip">Click anywhere on the satellite map to place a custom GPS waypoint. Drag to pan, scroll or use buttons to zoom.</p>
+          <div id="mapHoverInfo" class="map-hover-info">Sector: X: 500, Y: 500 — Downtown Financial</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- F1 Field Guide & Stats Modal -->
+  <div id="guideModal" class="modal-overlay hidden">
+    <div class="modal-card guide-card">
+      <div class="modal-header">
+        <h2>METRO CITY 1000 — FIELD MANUAL &amp; CONTROLS</h2>
+        <button id="closeGuideBtn" class="btn btn-danger">CLOSE [F1]</button>
+      </div>
+      <div class="guide-grid">
+        <div>
+          <h3>Controls</h3>
+          <ul>
+            <li><b>W A S D / Arrows:</b> Walk, sprint, or drive</li>
+            <li><b>Left Click:</b> Fire equipped weapon / Tank cannon</li>
+            <li><b>1 – 9 / Mouse Wheel:</b> Switch between 9 weapons</li>
+            <li><b>R / G:</b> Reload weapon / Throw M67 Frag Grenade</li>
+            <li><b>E:</b> Hijack/Enter/Exit vehicles or use Shops</li>
+            <li><b>SPACE:</b> Handbrake drift (in vehicle) / Dash (on foot)</li>
+            <li><b>H / Q:</b> Vehicle Horn or Siren / Switch Radio Station</li>
+            <li><b>TAB / J:</b> Start Contract Mission / Start Vehicle Side Job</li>
+            <li><b>M:</b> Open interactive 1,000×1,000 Satellite Map</li>
+          </ul>
+        </div>
+        <div>
+          <h3>6 Districts &amp; Activities</h3>
+          <ul>
+            <li><b>Downtown Financial:</b> Skyscrapers, neon plazas, supercars</li>
+            <li><b>Neon Harbor:</b> Docks, container yards, coastal routes</li>
+            <li><b>Industrial Foundry:</b> Factories, rail lines, heavy trucks</li>
+            <li><b>Sunset Hills:</b> Winding roads, mansions, stunt ramps</li>
+            <li><b>Southside Strip:</b> Boulevards, custom garages, diners</li>
+            <li><b>Northpoint Airbase:</b> Runways, hangars, Rhino Tanks</li>
+          </ul>
+          <p class="save-note">Progress (Cash, Weapons, Collectibles, Missions) saves automatically to your browser.</p>
+          <button id="resetSaveBtn" class="btn btn-danger">Reset Save Data</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modular Game Scripts (Strict Dependency Order) -->
+  <script src="js/config.js"></script>
+  <script src="js/world/mapGenerator.js"></script>
+  <script src="js/entities/weapons.js"></script>
+  <script src="js/entities/vehicles.js"></script>
+  <script src="js/entities/npcs.js"></script>
+  <script src="js/systems/audio.js"></script>
+  <script src="js/systems/missions.js"></script>
+  <script src="js/engine/renderer.js"></script>
+  <script src="js/engine/game.js"></script>
+</body>
+</html>
